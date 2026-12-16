@@ -1,6 +1,6 @@
 [package]
 name = "freehand-shell"
-version = "0.2.2"
+version = "0.3.0"
 edition = "2024"
 description = "Native Rust (wry/WebKitGTK) shell for the Freehand web workbench"
 

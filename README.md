@@ -51,6 +51,9 @@ Both talk to the same local daemon and the same
 | Window memory | Size and shell settings saved to `~/.config/freehand-shell/state.json` on close (min 900×600) |
 | Native menu bar | File / Edit / View / Window / Help with real GTK accelerators; `Ctrl+Shift+M` toggles it |
 | Audio toggle | Prominent **Audio: On/Off** switch at the top-right of the menu bar (also a View-menu check item). Persisted; when off, voice IPC is refused before anything reaches the helper |
+| Voice buttons | Chat-style in-page controls: a mic button in the composer bar (click to dictate, click again to stop) and a speaker button on every assistant message (click to hear it read aloud). Greyed out entirely when the master Audio toggle is off. Opt out: `FREEHAND_SHELL_AUDIO_UI=0` |
+| Swarm dashboard | `Ctrl+Alt+D` (or View menu) opens a local observability overlay: which orchestrator sessions spawned which workers (linked by matching worker briefs in parent journals), live/stale/error states via session-lock probing, per-session model/effort/turns/tokens/cost/tools, pooled live totals, and a merged recent-events stream. Data comes from `~/.freehand/sessions/` files only (mtime-cached; ~60 ms scans) — no daemon polling, no network. Opt out: `FREEHAND_SHELL_DASHBOARD=0` |
+| Quiet sidebar | Project session rows older than 48 hours are hidden (project blocks with nothing fresh collapse to their header; search still finds everything, the open/busy/unread sessions are never hidden). Exact timestamps come from session file mtimes. Opt out: `FREEHAND_SHELL_HIDEOLD=0` |
 | Desktop bridge | Implements the page's `window.freehandDesktop` API — native folder & save-as dialogs (XDG portal / GTK), remappable shortcuts with validation, folder memory, service restart through the page's own confirm, draft-state WAL, in-window notification cards |
 | Draft recovery | UI-state write-ahead log in `~/.config/freehand-shell/ui-recovery.json`, replayed to the daemon after (re)connect; acked entries are dropped, matching the official app's semantics |
 | Update check | Opt-in (off by default): checks microsoft/FreeHand GitHub releases at most once a day and tells you if a newer Freehand exists; never downloads or installs anything. Kill switch: `FREEHAND_SHELL_NO_UPDATE_CHECK=1` |
@@ -68,10 +71,11 @@ Both talk to the same local daemon and the same
 | Menu accelerators | `Ctrl+O` open folder, `Ctrl+R` reload, `F11` fullscreen, `F12` devtools, `Ctrl+`/`-`/`0` zoom, plus the page's remappable workbench shortcuts (defaults `Ctrl+N/K/,/B/J`, `Alt+1/2/4/5`, `Ctrl+Alt+B`) — all shown in the menus |
 | `Ctrl+Space` | Dictate a message (voice helper required; in-page recorder with `pw-record` fallback) |
 | `Alt+S` | Speak the last answer (voice helper required) |
+| `Ctrl+Alt+D` | Toggle the swarm dashboard overlay |
 | `Esc` | Stop speech |
 | `Ctrl+R` | Reload the page |
 | `F12` | Open the web inspector (devtools) |
-| `Ctrl+Shift+Q` | Quit |
+| `Ctrl+Shift+Q` | Quit (menu File → Quit also binds `Ctrl+Q`) |
 
 Shortcuts are captured both natively and from inside the page, so they work
 whether or not the web content has focus.
@@ -212,6 +216,9 @@ after installing the desktop entry above.
 | `FREEHAND_SHELL_PROBE=1` | Diagnostic: log rAF/mutation/animation counts over IPC |
 | `FREEHAND_SHELL_NO_UPDATE_CHECK=1` | Permanently disable update checks (clears the persisted setting at startup; manual checks are refused too) |
 | `FREEHAND_SHELL_PERF=0` | Disable the idle-cost trims (interval/observer wrappers) |
+| `FREEHAND_SHELL_AUDIO_UI=0` | Hide the in-page mic/speaker buttons |
+| `FREEHAND_SHELL_DASHBOARD=0` | Disable the swarm dashboard overlay and its file scanner |
+| `FREEHAND_SHELL_HIDEOLD=0` | Don't hide >48h-old project session rows |
 | `FREEHAND_SHELL_VOICE_TEST=status` | Self-test: send one voice-helper request and print the reply |
 | `WEBKIT_DISABLE_DMABUF_RENDERER=1` | Same as the dmabuf default, settable externally |
 

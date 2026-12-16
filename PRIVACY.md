@@ -12,6 +12,18 @@ It contains no code that sends usage data, identifiers, or content anywhere.
   identifiers from this app and installs nothing; disable it any time in
   Help → Automatic Update Checks, or permanently with
   `FREEHAND_SHELL_NO_UPDATE_CHECK=1`. It is off by default.
+- The swarm dashboard and the >48h sidebar filter work with files under
+  `~/.freehand/sessions/` on this machine and display results in the window
+  only; they make no network requests:
+  - the >48h filter uses file modification times only (stat);
+  - the dashboard reads session metadata (`session.json`, `config.json`
+    model/effort fields, `.state/meta.json` token/cost counters), the tail
+    of each worker session's `task.md` (its brief text, used to label the
+    worker and to find its parent), and `log/journal.jsonl` — but only
+    `tool_call` records are searched for the brief probe, and the events
+    panel shows tool names with clipped (at most 90 chars) tool-call argument
+    text from live sessions.
+  - `transcript.json` and `messages.json` are never opened by the shell.
 - Your Freehand daemon token is read from `~/.freehand/web.json` locally and
   is never logged (log lines redact URLs) and never sent anywhere except
   back to that local daemon.
