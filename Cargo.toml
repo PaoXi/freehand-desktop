@@ -1,6 +1,6 @@
 [package]
 name = "freehand-shell"
-version = "0.1.0"
+version = "0.2.1"
 edition = "2024"
 description = "Native Rust (wry/WebKitGTK) shell for the Freehand web workbench"
 
@@ -8,6 +8,7 @@ description = "Native Rust (wry/WebKitGTK) shell for the Freehand web workbench"
 tao = "0.38.0"
 wry = { version = "0.58.2", features = ["devtools"] }
 serde_json = "1"
+gtk = "0.19"
 
 [profile.release]
 opt-level = "z"

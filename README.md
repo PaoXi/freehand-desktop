@@ -10,7 +10,7 @@ Start it, and it either reuses your running Freehand daemon or starts one
 window never kills the shared daemon.
 
 - **No telemetry, no analytics, no tracking** — see [PRIVACY.md](PRIVACY.md)
-- ~850 KB release binary · ~250–380 MB RAM (mostly the webview process)
+- ~950 KB release binary · ~250–380 MB RAM (mostly the webview process)
 - Optional voice bridge (dictate / speak) when the local `freehand-voice`
   helper is installed; degrades gracefully when it isn't
 - Linux is the tested platform. macOS/Windows builds are experimental
@@ -31,10 +31,12 @@ notifications, and draft recovery. **If you want the complete, supported
 desktop experience, use that one.**
 
 This Rust shell is an independent, lightweight alternative for people who
-already have `freehand` installed and prefer a single ~850 KB binary on the
+already have `freehand` installed and prefer a single ~950 KB binary on the
 system WebKitGTK (e.g. minimal X11/window-manager setups) over a bundled
-Electron runtime — at the cost of no bundled CLI, no auto-updates, and no
-notification/recovery UI. Both talk to the same local daemon and the same
+Electron runtime — at the cost of no bundled CLI, no installers, and no
+automatic installation of updates (it can *check* for them, opt-in), and its
+notifications are in-window cards where no OS notification daemon exists.
+Both talk to the same local daemon and the same
 `~/.freehand` sessions.
 
 ---
@@ -46,7 +48,12 @@ notification/recovery UI. Both talk to the same local daemon and the same
 | Daemon reuse | Reads `~/.freehand/web.json`, probes `/api/ping`; only starts `freehand web --background` when nothing is alive |
 | Token-safe | The daemon token is used locally only and redacted from all log output |
 | Persistent profile | WebKit profile in `~/.local/share/freehand-shell/webkit/` (theme/local storage survive restarts) |
-| Window memory | Size saved to `~/.config/freehand-shell/state.json` on close (min 900×600) |
+| Window memory | Size and shell settings saved to `~/.config/freehand-shell/state.json` on close (min 900×600) |
+| Native menu bar | File / Edit / View / Window / Help with real GTK accelerators; `Ctrl+Shift+M` toggles it |
+| Audio toggle | Prominent **Audio: On/Off** switch at the top-right of the menu bar (also a View-menu check item). Persisted; when off, voice IPC is refused before anything reaches the helper |
+| Desktop bridge | Implements the page's `window.freehandDesktop` API — native folder & save-as dialogs (XDG portal / GTK), remappable shortcuts with validation, folder memory, service restart through the page's own confirm, draft-state WAL, in-window notification cards |
+| Draft recovery | UI-state write-ahead log in `~/.config/freehand-shell/ui-recovery.json`, replayed to the daemon after (re)connect; acked entries are dropped, matching the official app's semantics |
+| Update check | Opt-in (off by default): checks microsoft/FreeHand GitHub releases at most once a day and tells you if a newer Freehand exists; never downloads or installs anything. Kill switch: `FREEHAND_SHELL_NO_UPDATE_CHECK=1` |
 | Single instance | A second launch exits quietly via an `flock` |
 | Idle-CPU fix | Pauses the page's infinite CSS animations and disables the dma-buf renderer by default (WebKitGTK spins ~90% of a core on plain X11 otherwise — measured) |
 | Fallback page | If the daemon can't start, an inline page explains it and offers Retry |
@@ -57,6 +64,7 @@ notification/recovery UI. Both talk to the same local daemon and the same
 | Key | Action |
 |---|---|
 | `Ctrl+Shift+`` ` | Open a terminal (kitty → xterm → foot → alacritty) in the active project folder |
+| Menu accelerators | `Ctrl+O` open folder, `Ctrl+R` reload, `F11` fullscreen, `F12` devtools, `Ctrl+`/`-`/`0` zoom, plus the page's remappable workbench shortcuts (defaults `Ctrl+N/K/,/B/J`, `Alt+1/2/4/5`, `Ctrl+Alt+B`) — all shown in the menus |
 | `Ctrl+Space` | Dictate a message (voice helper required; in-page recorder with `pw-record` fallback) |
 | `Alt+S` | Speak the last answer (voice helper required) |
 | `Esc` | Stop speech |
@@ -201,6 +209,7 @@ after installing the desktop entry above.
 | `FREEHAND_SHELL_CALM=0` | Don't pause the page's infinite CSS animations |
 | `FREEHAND_SHELL_DMABUF=1` | Re-enable WebKitGTK's dma-buf renderer (default off; spins on plain X11) |
 | `FREEHAND_SHELL_PROBE=1` | Diagnostic: log rAF/mutation/animation counts over IPC |
+| `FREEHAND_SHELL_NO_UPDATE_CHECK=1` | Permanently disable update checks (clears the persisted setting at startup; manual checks are refused too) |
 | `FREEHAND_SHELL_VOICE_TEST=status` | Self-test: send one voice-helper request and print the reply |
 | `WEBKIT_DISABLE_DMABUF_RENDERER=1` | Same as the dmabuf default, settable externally |
 
@@ -209,7 +218,8 @@ after installing the desktop entry above.
 | Path | Purpose |
 |---|---|
 | `~/.freehand/web.json` | Read (daemon URL/token); never modified |
-| `~/.config/freehand-shell/state.json` | Window size |
+| `~/.config/freehand-shell/state.json` | Window size, audio toggle, shortcuts, update-check settings |
+| `~/.config/freehand-shell/ui-recovery.json` | UI-state write-ahead log (drafts), replayed to the daemon and cleared on ack |
 | `~/.local/share/freehand-shell/webkit/` | Persistent web profile |
 | `~/.cache/freehand-shell.lock` | Single-instance lock |
 
@@ -227,7 +237,7 @@ cargo build --release     # ~1–2 min cold, ~15 s incremental
 ```
 
 Release profile is tuned small (`opt-level = "z"`, LTO, stripped,
-`panic = "abort"`) — the binary is roughly 850 KB.
+`panic = "abort"`) — the binary is roughly 950 KB.
 
 Common build failure: ``pkg-config`` can't find `webkit2gtk-4.1` /
 `javascriptcoregtk-4.1`. That means the WebKitGTK *-dev* package for your
@@ -273,8 +283,9 @@ Your Freehand daemon and sessions (`~/.freehand/`) are untouched.
 
 ## Privacy
 
-No telemetry, no analytics, no update checks, no external requests beyond
-your local Freehand daemon. Details: [PRIVACY.md](PRIVACY.md).
+No telemetry and no analytics. Network traffic is limited to your local
+Freehand daemon (`127.0.0.1`) plus an opt-in, off-by-default update check
+against the GitHub releases API (see Privacy). Details: [PRIVACY.md](PRIVACY.md).
 
 ## License
 
