@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Freehand
+Comment=Native desktop shell for the Freehand workbench
+Exec=freehand-desktop
+Icon=freehand-desktop
+Terminal=false
+Categories=Development;Utility;
+StartupNotify=true
+StartupWMClass=freehand-shell
