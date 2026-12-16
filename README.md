@@ -21,6 +21,24 @@ window never kills the shared daemon.
 
 ---
 
+## Official desktop app
+
+Freehand ships its own desktop app — an Electron shell in the
+[`desktop/`](https://github.com/microsoft/FreeHand/tree/main/desktop)
+folder of the main repo, distributed as AppImage/deb/RPM (Linux x64) and
+DMG/ZIP (macOS) with the CLI bundled, auto-updates, turn-ended
+notifications, and draft recovery. **If you want the complete, supported
+desktop experience, use that one.**
+
+This Rust shell is an independent, lightweight alternative for people who
+already have `freehand` installed and prefer a single ~850 KB binary on the
+system WebKitGTK (e.g. minimal X11/window-manager setups) over a bundled
+Electron runtime — at the cost of no bundled CLI, no auto-updates, and no
+notification/recovery UI. Both talk to the same local daemon and the same
+`~/.freehand` sessions.
+
+---
+
 ## Features
 
 | Feature | Detail |
