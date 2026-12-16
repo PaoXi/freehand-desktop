@@ -56,6 +56,7 @@ Both talk to the same local daemon and the same
 | Update check | Opt-in (off by default): checks microsoft/FreeHand GitHub releases at most once a day and tells you if a newer Freehand exists; never downloads or installs anything. Kill switch: `FREEHAND_SHELL_NO_UPDATE_CHECK=1` |
 | Single instance | A second launch exits quietly via an `flock` |
 | Idle-CPU fix | Pauses the page's infinite CSS animations and disables the dma-buf renderer by default (WebKitGTK spins ~90% of a core on plain X11 otherwise — measured) |
+| Idle-cost trims | Coalesces MutationObserver callbacks, stretches the page's 3 s overview poll to 6 s, gates the 1 s tick to live turns, and runs short intervals at quarter rate while unfocused (opt out: `FREEHAND_SHELL_PERF=0`) |
 | Fallback page | If the daemon can't start, an inline page explains it and offers Retry |
 | External links | `http(s)` links open in your system browser |
 
@@ -210,6 +211,7 @@ after installing the desktop entry above.
 | `FREEHAND_SHELL_DMABUF=1` | Re-enable WebKitGTK's dma-buf renderer (default off; spins on plain X11) |
 | `FREEHAND_SHELL_PROBE=1` | Diagnostic: log rAF/mutation/animation counts over IPC |
 | `FREEHAND_SHELL_NO_UPDATE_CHECK=1` | Permanently disable update checks (clears the persisted setting at startup; manual checks are refused too) |
+| `FREEHAND_SHELL_PERF=0` | Disable the idle-cost trims (interval/observer wrappers) |
 | `FREEHAND_SHELL_VOICE_TEST=status` | Self-test: send one voice-helper request and print the reply |
 | `WEBKIT_DISABLE_DMABUF_RENDERER=1` | Same as the dmabuf default, settable externally |
 

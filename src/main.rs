@@ -841,9 +841,62 @@ const CALM_JS: &str = r#"
   }
   // catch animations that start later (a session going busy, a new dot appearing)
   document.addEventListener('animationstart', function () { setTimeout(calmAll, 0); }, true);
+  document.addEventListener('visibilitychange', calmAll);
+  window.addEventListener('focus', calmAll);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', calmAll);
   else calmAll();
   window.addEventListener('load', function () { calmAll(); setTimeout(calmAll, 500); });
+})();
+"#;
+
+/// Idle-cost trims (measured by the swarm2 perf audit): stretch the page's 3 s overview poll to 6 s
+/// (each /api/state costs the daemon ~1 s of scanning), run the 1 s tick only while a turn is live,
+/// run short intervals at 1/4 rate while unfocused (the 5 s state sync is left alone so drafts keep
+/// saving), and coalesce MutationObserver callbacks to at most one per 100 ms with records accumulated.
+/// Opt out with FREEHAND_SHELL_PERF=0.
+const PERF_JS: &str = r#"
+(function () {
+  if (window.__fhPerf) return; window.__fhPerf = true;
+  var origSI = window.setInterval.bind(window);
+  window.setInterval = function (cb, delay) {
+    var args = Array.prototype.slice.call(arguments, 2);
+    if (typeof cb !== 'function') return origSI.apply(null, arguments);
+    var d = delay;
+    if (d === 3000) d = 6000;
+    var isTick = (delay === 1000);
+    var n = 0;
+    return origSI(function () {
+      n++;
+      if (isTick && !document.querySelector('.turn.live, .turn.stopping')) return;
+      if (delay <= 3000 && !document.hasFocus() && n % 4 !== 0) return;
+      cb.apply(null, args);
+    }, d);
+  };
+  var OrigMO = window.MutationObserver;
+  try {
+    window.MutationObserver = class extends OrigMO {
+      constructor(cb) {
+        var st = { timer: null, pending: null };
+        super(function (muts) {
+          st.pending = st.pending ? st.pending.concat(muts) : muts.slice();
+          if (st.timer) return;
+          st.timer = setTimeout(function () {
+            st.timer = null;
+            var p = st.pending; st.pending = null;
+            if (p && p.length) cb.call(this, p, this);
+          }.bind(this), 100);
+        });
+        this.__fhSt = st;
+      }
+      disconnect() {
+        if (this.__fhSt) {
+          if (this.__fhSt.timer) clearTimeout(this.__fhSt.timer);
+          this.__fhSt.timer = null; this.__fhSt.pending = null;
+        }
+        super.disconnect();
+      }
+    };
+  } catch (e) { window.MutationObserver = OrigMO; }
 })();
 "#;
 
@@ -1578,6 +1631,8 @@ fn main() {
     let mut context = WebContext::new(Some(data_dir));
     let calm = std::env::var("FREEHAND_SHELL_CALM").map(|v| v != "0").unwrap_or(true);
     let calm_js = if calm { CALM_JS } else { "" };
+    let perf = std::env::var("FREEHAND_SHELL_PERF").map(|v| v != "0").unwrap_or(true);
+    let perf_js = if perf { PERF_JS } else { "" };
     let probe = std::env::var("FREEHAND_SHELL_PROBE").map(|v| v != "0").unwrap_or(false);
     let probe_js = if probe { PROBE_JS } else { "" };
     let shared_for_handler = shared.clone();
@@ -1590,6 +1645,7 @@ fn main() {
         .with_initialization_script(DESKTOP_JS)
         .with_initialization_script(INIT_JS)
         .with_initialization_script(calm_js)
+        .with_initialization_script(perf_js)
         .with_initialization_script(probe_js)
         .with_initialization_script(VOICE_JS)
         .with_devtools(true)
